@@ -44,7 +44,9 @@
  - : int list * int list = ([1; 2], [3; 4; 5])
 [*----------------------------------------------------------------------------*)
 
-let razpolovi _ = failwith "TODO"
+let razpolovi l =
+  let rec aux l1 l2 =
+    if l
 
 (*----------------------------------------------------------------------------*
  Funkciji `zlij` in `uredi_z_zlivanjem` smo napisali že na predavanjih. Tu

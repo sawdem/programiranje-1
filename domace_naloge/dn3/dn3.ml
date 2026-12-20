@@ -45,8 +45,13 @@
 [*----------------------------------------------------------------------------*)
 
 let razpolovi l =
-  let rec aux l1 l2 =
-    if l
+  let n = List.length l / 2 in
+  let rec take acc n = function
+    | [] -> (List.rev acc, [])
+    | ostanek when n = 0 -> (List.rev acc, ostanek)
+    | x :: xs -> take (x :: acc) (n - 1) xs
+  in
+  take [] n l
 
 (*----------------------------------------------------------------------------*
  Funkciji `zlij` in `uredi_z_zlivanjem` smo napisali že na predavanjih. Tu

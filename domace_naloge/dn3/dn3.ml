@@ -100,9 +100,17 @@ let rec uredi_z_zlivanjem = function
  # zlij_in_prestej [1; 4; 5] [2; 3; 6];;
  - : int list * int = ([1; 2; 3; 4; 5; 6], 4)
 [*----------------------------------------------------------------------------*)
-
-let zlij_in_prestej _ _ = failwith "TODO"
-
+let zlij_in_prestej xs ys =
+  let rec aux xs ys t acc n =
+    match xs, ys with
+    | [], zs | zs, [] -> (List.rev_append acc zs, t)
+    | x::xs', y::ys' ->
+        if x <= y then
+          aux xs' ys t (x::acc) (n - 1)
+        else
+          aux xs ys' (t + n) (y::acc) n
+  in
+  aux xs ys 0 [] (List.length xs)
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `stevilo_inverzij : 'a list -> int`, ki v času
  O(n log n) prešteje inverzije v seznamu.
@@ -111,8 +119,19 @@ let zlij_in_prestej _ _ = failwith "TODO"
  - : int = 3
 [*----------------------------------------------------------------------------*)
 
-let stevilo_inverzij _ = failwith "TODO"
-
+let stevilo_inverzij l =
+  let rec aux l =
+    match l with
+    | [] | [_] -> (l, 0)
+    | _ ->
+        let xs, ys = razpolovi l in
+        let levi, a = aux xs in
+        let desni, b = aux ys in
+        let zlit, c = zlij_in_prestej levi desni in
+        (zlit, a + b + c)
+  in
+  snd (aux l)
+  
 (*----------------------------------------------------------------------------*
  ### Podseznami z vsoto v danem intervalu
 
@@ -140,7 +159,19 @@ let stevilo_inverzij _ = failwith "TODO"
  - : int list = [0; 3; 2; 4]
 [*----------------------------------------------------------------------------*)
 
-let delne_vsote _ = failwith "TODO"
+let delne_vsote l =
+  let rec aux acc zadnji =
+    function
+    | [] -> List.rev acc
+    | x::xs -> 
+      let zadnji = zadnji + x in
+      aux (zadnji::acc) zadnji xs in
+  aux [0] 0 l
+
+
+
+
+
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `stevilo_parov_do : int -> int list -> int list -> int`,
@@ -157,7 +188,16 @@ let delne_vsote _ = failwith "TODO"
  - : int = 6
 [*----------------------------------------------------------------------------*)
 
-let stevilo_parov_do _ _ _ = failwith "TODO"
+let rec stevilo_parov_do c xs ys =
+  let rec aux dolzina xs ys=
+    match xs, ys with
+    | [], _ | _, [] -> 0
+    | x::xs', y::ys' -> if y - x <= c 
+      then aux dolzina xs ys' + dolzina
+      else aux (dolzina - 1) xs' ys in
+  aux (List.length xs) xs ys
+
+
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `stevilo_podseznamov_z_vsoto : int -> int -> int list -> int`,
@@ -171,7 +211,21 @@ let stevilo_parov_do _ _ _ = failwith "TODO"
  - : int = 4
 [*----------------------------------------------------------------------------*)
 
-let stevilo_podseznamov_z_vsoto _ _ _ = failwith "TODO"
+let stevilo_podseznamov_z_vsoto a b l =
+  let delne = delne_vsote l in
+  let rec aux l =
+    match l with
+    | [] | [_] -> (l, 0)
+    | _ ->
+        let xs, ys = razpolovi l in
+        let levi, st_l = aux xs in
+        let desni, st_d = aux ys in
+        let c = stevilo_parov_do b levi desni
+              - stevilo_parov_do (a - 1) levi desni in
+        (zlij levi desni, st_l + st_d + c)
+  in
+  snd (aux delne)
+  
 
 (*----------------------------------------------------------------------------*
  ### Množenje polinomov
@@ -240,7 +294,14 @@ let rec pomnozi_naivno p q =
  - : int list * int list = ([3], [0; 2; 1])
 [*----------------------------------------------------------------------------*)
 
-let razcepi _ _ = failwith "TODO"
+let razcepi k p =
+  let rec aux acc k p =
+    match k, p with
+    | 0, _ -> pocisti (List.rev acc), p
+    | _, [] -> pocisti (List.rev acc), []
+    | _, x :: xs -> aux (x :: acc) (k - 1) xs
+  in
+  aux [] k p
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `karacuba : polinom -> polinom -> polinom`, ki polinoma
@@ -252,7 +313,27 @@ let razcepi _ _ = failwith "TODO"
  - : int list = [4; 13; 28; 27; 18]
 [*----------------------------------------------------------------------------*)
 
-let rec karacuba _ _ = failwith "TODO"
+let rec karacuba p q =
+  let m = List.length p in
+  let n = List.length q in
+  if m < 2 || n < 2 then pomnozi_naivno p q
+  else
+    let k = max m n / 2 in
+    let p0, p1 = razcepi k p in
+    let q0, q1 = razcepi k q in
+
+    let z0 = karacuba p0 q0 in
+    let z2 = karacuba p1 q1 in
+    let z1 =
+      odstej
+        (karacuba (sestej p0 p1) (sestej q0 q1))
+        (sestej z0 z2)
+    in
+
+    sestej z0
+      (sestej (pomnozi_z_x_na k z1)
+              (pomnozi_z_x_na (2 * k) z2))
+
 
 (*----------------------------------------------------------------------------*
  ### Večinski element
@@ -273,7 +354,13 @@ let rec karacuba _ _ = failwith "TODO"
  - : int = 2
 [*----------------------------------------------------------------------------*)
 
-let stevilo_pojavitev _ _ = failwith "TODO"
+let stevilo_pojavitev a l =
+  let rec aux acc =
+    function
+    | [] -> acc
+    | x::xs -> if x = a then aux (acc + 1) xs else aux acc xs in
+  aux 0 l
+
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `vecinski_element : 'a list -> 'a option`, ki s pristopom
@@ -286,8 +373,20 @@ let stevilo_pojavitev _ _ = failwith "TODO"
  - : int option = None
 [*----------------------------------------------------------------------------*)
 
-let rec vecinski_element _ = failwith "TODO"
-
+let rec vecinski_element l =
+  match l with
+  | [] -> None
+  | [x] -> Some x
+  | _ ->
+      let leva, desna = razpolovi l in
+      let a = vecinski_element leva in
+      let b = vecinski_element desna in
+      let n = List.length l in
+      match a, b with
+      | Some x, _ when stevilo_pojavitev x l > n / 2 -> Some x
+      | _, Some y when stevilo_pojavitev y l > n / 2 -> Some y
+      | _ -> None
+  
 (*----------------------------------------------------------------------------*
  ## Dinamično programiranje
 [*----------------------------------------------------------------------------*)
@@ -336,7 +435,31 @@ let dodaj_spomin odviti_f =
  - : int = 5
 [*----------------------------------------------------------------------------*)
 
-let stevilo_nacinov _ _ = failwith "TODO"
+(* let stevilo_nacinov l n =
+  let rec aux koraki n =
+    match koraki, n with
+    | _, 0 -> 1
+    | [], _ -> 0
+    | x :: xs, n ->
+        if x <= n then
+          aux l (n - x) + aux xs n
+        else
+          aux xs n in
+  aux l n *)
+
+let stevilo_nacinov l n =
+  let odviti_aux aux (koraki, n) =
+    match koraki, n with
+    | _, 0 -> 1
+    | [], _ -> 0
+    | x :: xs, n ->
+        if x <= n then
+          aux (l, n - x) + aux (xs, n)
+        else
+          aux (xs, n)
+  in
+  let aux = dodaj_spomin odviti_aux in
+  aux (l, n)
 
 (*----------------------------------------------------------------------------*
  ### Kovanci
@@ -359,7 +482,19 @@ let stevilo_nacinov _ _ = failwith "TODO"
  - : int = 4
 [*----------------------------------------------------------------------------*)
 
-let stevilo_razclenitev _ _ = failwith "TODO"
+let stevilo_razclenitev l n =
+  let odviti_aux aux (koraki, n) =
+    match koraki, n with
+    | _, 0 -> 1
+    | [], _ -> 0
+    | x :: xs, n ->
+        if x <= n then
+          aux (koraki, n - x) + aux (xs, n)
+        else
+          aux (xs, n)
+  in
+  let aux = dodaj_spomin odviti_aux in
+  aux (l, n) 
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `najmanj_kovancev : int list -> int -> int option`, ki
@@ -373,8 +508,22 @@ let stevilo_razclenitev _ _ = failwith "TODO"
  - : int option = None
 [*----------------------------------------------------------------------------*)
 
-let najmanj_kovancev _ _ = failwith "TODO"
-
+let najmanj_kovancev l n =
+  let odviti_aux aux n =
+    let rec preveri = function
+      | [] -> None
+      | x :: xs ->
+          if x > n then preveri xs
+          else
+          match aux (n - x), preveri xs with
+          | None, None -> None
+          | Some t1, None -> Some (t1 + 1)
+          | None, Some t2 -> Some t2
+          | Some t1, Some t2 -> Some (min (t1 + 1) t2) in
+    if n = 0 then Some 0
+    else preveri l in
+  let aux = dodaj_spomin odviti_aux in
+  aux n
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `kovanci_za : int list -> int -> int list option`, ki
  vrne seznam kovancev, s katerimi plačamo dani znesek z najmanjšim številom
@@ -386,8 +535,24 @@ let najmanj_kovancev _ _ = failwith "TODO"
  - : int list option = Some [3; 3]
 [*----------------------------------------------------------------------------*)
 
-let kovanci_za _ _ = failwith "TODO"
-
+let kovanci_za l n =
+  let odviti_aux aux n =
+    let rec preveri = function
+      | [] -> None
+      | x :: xs ->
+          if x > n then preveri xs
+          else
+            match aux (n - x), preveri xs with
+            | None, y -> y
+            | Some t1, None -> Some (x::t1)
+            | Some t1, Some t2 -> if (List.length t1 < List.length t2) then
+              Some (x::t1) else Some (t2)
+     in
+    if n = 0 then Some []
+    else preveri l
+  in
+  let aux = dodaj_spomin odviti_aux in
+  aux n
 (*----------------------------------------------------------------------------*
  ### Najdaljše skupno podzaporedje
 
@@ -414,7 +579,18 @@ let kovanci_za _ _ = failwith "TODO"
  - : int = 4
 [*----------------------------------------------------------------------------*)
 
-let dolzina_nsp _ _ = failwith "TODO"
+let dolzina_nsp n1 n2 =
+  let m = String.length n1 in
+  let n = String.length n2 in
+  let odviti_aux aux (i, j) =
+    if i = m || j = n then 0
+    else if n1.[i] = n2.[j] then
+      1 + aux (i + 1, j + 1)
+    else
+      max (aux (i + 1, j)) (aux (i, j + 1))
+  in
+  let aux = dodaj_spomin odviti_aux in
+  aux (0, 0)
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `nsp : string -> string -> string`, ki vrne najdaljše
@@ -429,7 +605,24 @@ let dolzina_nsp _ _ = failwith "TODO"
  - : string = "BDAB"
 [*----------------------------------------------------------------------------*)
 
-let nsp _ _ = failwith "TODO"
+let nsp n1 n2 =
+  let m = String.length n1 in
+  let n = String.length n2 in
+  let odviti_aux aux (i, j) =
+    if i = m || j = n then (0, [])
+    else if n1.[i] = n2.[j] then
+      let (dolzina, znaki) = aux (i + 1, j + 1) in
+      (dolzina + 1, n1.[i] :: znaki)
+    else
+      let (d1, z1) = aux (i + 1, j) in
+      let (d2, z2) = aux (i, j + 1) in
+      if d1 >= d2 then (d1, z1) else (d2, z2)
+  in
+  let aux = dodaj_spomin odviti_aux in
+  let (_, znaki) = aux (0, 0) in
+  String.of_seq (List.to_seq znaki)
+
+
 (* Pripomočki za testiranje - ignorirajte *)
 
 type ('a, 'b) test_case = {
